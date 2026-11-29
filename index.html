@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SchoolDesk</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--tx:#1b2433;--mu:#5d6b82;--ac:#1f5fbf;--hd:#16233b;--bd:#d5dbe6;--er:#c0392b;--ok:#1e8e5a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#10151f;--card:#18202e;--tx:#e6ebf4;--mu:#93a1b8;--ac:#5b9bff;--hd:#0b1019;--bd:#2c3748;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--hd);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;position:sticky;top:0;z-index:5}
+header b{font-size:16px;flex:1}
+header button{background:none;border:1px solid #ffffff55;color:#fff;border-radius:6px;padding:5px 10px}
+#wrap{display:flex;min-height:calc(100vh - 48px)}
+nav{width:215px;background:var(--card);border-right:1px solid var(--bd);padding:8px 0;overflow:auto}
+nav h4{margin:12px 14px 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+nav a{display:block;padding:7px 14px;color:var(--tx);text-decoration:none;cursor:pointer}
+nav a.on,nav a:hover{background:var(--ac);color:#fff}
+main{flex:1;padding:14px;min-width:0}
+h2{margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px;margin-bottom:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
+.bar label{display:flex;flex-direction:column;font-size:11px;font-weight:600;color:var(--mu);gap:2px}
+input,select,textarea{font:inherit;padding:7px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);max-width:100%}
+button.p{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;cursor:pointer}
+button.s{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:4px 8px;cursor:pointer}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+th,td{border:1px solid var(--bd);padding:6px 8px;text-align:left;white-space:nowrap}
+th{background:var(--hd);color:#fff;font-size:12px;position:sticky;top:0}
+td input,td select{width:100%;min-width:70px;padding:4px}
+td.bad input{border-color:var(--er)} .err{color:var(--er);font-size:12px;white-space:normal}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:8px;padding:12px}
+.stat b{font-size:26px;display:block}
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:9;padding:10px}
+#modal .box{background:var(--card);border-radius:10px;padding:16px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
+#modal label{display:block;font-size:12px;font-weight:600;color:var(--mu);margin-top:8px}
+#modal input,#modal select{width:100%}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--hd);color:#fff;padding:9px 16px;border-radius:8px;display:none;z-index:10;max-width:90%}
+#login{max-width:340px;margin:8vh auto;padding:0 14px}
+#login input{width:100%;margin:5px 0}
+#login h1{margin:0 0 4px}
+@media(max-width:760px){nav{position:fixed;top:48px;bottom:0;left:0;z-index:6;transform:translateX(-100%);transition:.2s}nav.open{transform:none;box-shadow:0 0 20px #0006}}
+@media(min-width:761px){#mb{display:none}}
+</style>
+</head>
+<body>
+<div id="login">
+ <h1 id="brand"></h1>
+ <p style="color:var(--mu);margin-top:0">School Administration &amp; Management</p>
+ <div class="card">
+  <input id="lu" placeholder="Web app URL (first time only)" autocomplete="off">
+  <input id="le" type="email" placeholder="Email">
+  <input id="lp" type="password" placeholder="Password">
+  <button class="p" style="width:100%;margin-top:6px" onclick="doLogin()">Log in</button>
+ </div>
+</div>
+<div id="app" style="display:none">
+ <header><button id="mb" onclick="document.querySelector('nav').classList.toggle('open')">Menu</button><b id="hb"></b><span id="who"></span><button onclick="location.reload()">Log out</button></header>
+ <div id="wrap"><nav id="nav"></nav><main id="main"></main></div>
+</div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+<script>
+var BRAND='SchoolDesk'; // change the system name here
+var T={
+Learners:'learnerNo,idNo,firstName,surname,gender:sel(Male|Female),dob:date,grade,classId:ref(Classes),homeLanguage,status:sel(Active|Left|Transferred)',
+Parents:'learnerId:ref(Learners),name,relationship,phone,email',
+Classes:'name,grade,teacherId:ref(Staff),year',
+Subjects:'name,grade,category',
+ClassSubjects:'classId:ref(Classes),subjectId:ref(Subjects),teacherId:ref(Staff)',
+StaffAttendance:'date:date,staffId:ref(Staff),status:sel(Present|Absent|Late|On leave),reason',
+Timetable:'classId:ref(Classes),day:sel(Mon|Tue|Wed|Thu|Fri),period:number,subjectId:ref(Subjects),teacherId:ref(Staff),room',
+Incidents:'date:date,learnerId:ref(Learners),type,description,action,parentNotified:sel(Yes|No)',
+Calendar:'date:date,endDate:date,title,type:sel(Event|Holiday|Exam|Meeting|Sport),notes',
+Communications:'date:date,audience:sel(All parents|Staff|Grade|Class),subject,message',
+Tasks:'classId:ref(Classes),subjectId:ref(Subjects),term:sel(1|2|3|4),title,date:date,totalMark:number,termWeight:number,inSBA:sel(true|false),sbaWeight:number',
+Reports:'learnerId:ref(Learners),year,term:sel(1|2|3|4),subjectId:ref(Subjects),termMark:number,level:number,comment',
+Promotion:'learnerId:ref(Learners),year,code:sel(P|NP|PG|RT),deviationComment',
+Staff:'persalNo,idNo,firstName,surname,post,department,phone,email,startDate:date,status:sel(Active|Inactive)',
+LeaveRequests:'staffId:ref(Staff),typeId:ref(LeaveTypes),from:date,to:date,days:number,reason,status:sel(Pending|Approved|Declined)',
+LeaveTypes:'name,daysPerYear:number',
+LeaveBalances:'staffId:ref(Staff),typeId:ref(LeaveTypes),year,entitled:number,taken:number',
+Budgets:'year,name,total:number,approvedBy',
+BudgetLines:'budgetId:ref(Budgets),category,allocated:number',
+Expenses:'budgetLineId:ref(BudgetLines),date:date,description,supplier,amount:number,invoiceNo,approvedBy',
+FeeStructures:'year,grade,name,amount:number,dueDate:date',
+Invoices:'learnerId:ref(Learners),feeId:ref(FeeStructures),date:date,amount:number,status:sel(Unpaid|Part paid|Paid)',
+Payments:'invoiceId,learnerId:ref(Learners),date:date,amount:number,method:sel(Cash|EFT|Card),reference',
+Assets:'name,category,serialNo,location,purchaseDate:date,cost:number,condition:sel(Good|Fair|Poor|Written off)',
+Library:'title,author,isbn,copies:number,available:number',
+LibraryLoans:'bookId:ref(Library),borrowerType:sel(Learner|Staff),borrowerId,issued:date,due:date,returned:date',
+Users:'name,email,role:sel(admin|principal|deputy|hod|teacher|finance|clerk),active:sel(true|false),password'};
+var MENU=[
+['Overview',['Dashboard']],
+['Learners',['Learners','Parents','Classes','Subjects','ClassSubjects']],
+['Daily',['Attendance','StaffAttendance','Timetable','Incidents','Calendar','Communications']],
+['Assessment',['Tasks','Capture Marks','Reports','Promotion']],
+['Staff & Leave',['Staff','LeaveRequests','LeaveTypes','LeaveBalances']],
+['Finance',['Budgets','BudgetLines','Expenses','FeeStructures','Invoices','Payments']],
+['Resources',['Assets','Library','LibraryLoans']],
+['Admin',['Users']]];
+var TOK='',API='',USER=null,DB={};
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function st(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function toast(m){var t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display='none'},3500)}
+async function api(action,o){
+ var r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({action:action,token:TOK},o||{}))});
+ var j=await r.json();if(!j.ok)throw new Error(j.error);return j.data}
+async function load(t,force){if(force||!DB[t])DB[t]=await api('list',{table:t});return DB[t]}
+function lab(t,id){var r=(DB[t]||[]).find(function(x){return x.id===id});if(!r)return'';return r.name||r.title||((r.firstName||'')+' '+(r.surname||'')).trim()||r.id}
+function F(t){return T[t].split(',').map(function(s){var m=s.match(/^(\w+)(?::(\w+)(?:\((.*)\))?)?$/);return{k:m[1],ty:m[2]||'text',a:m[3]}})}
+function opts(list,sel,blank){return(blank?'<option value=""></option>':'')+list.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===sel?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')}
+function refOpts(t){return(DB[t]||[]).map(function(r){return[r.id,lab(t,r.id)]})}
+function today(){return new Date().toISOString().slice(0,10)}
+document.getElementById('brand').textContent=BRAND;document.getElementById('hb').textContent=BRAND;document.title=BRAND;
+$('#lu').value=st('api')||'';if(st('api'))$('#lu').style.display='none';
+
+async function doLogin(){
+ try{API=$('#lu').value.trim();if(!API)return toast('Enter the web app URL');
+ var d=await api('login',{email:$('#le').value,password:$('#lp').value});
+ TOK=d.token;USER=d.user;st('api',API);
+ $('#login').style.display='none';$('#app').style.display='block';$('#who').textContent=USER.name+' ('+USER.role+')';
+ buildNav();go('Dashboard')}catch(e){toast(e.message)}}
+function buildNav(){$('#nav').innerHTML=MENU.map(function(g){return'<h4>'+g[0]+'</h4>'+g[1].map(function(n){return'<a onclick="go(\''+n+'\')">'+n.replace(/([a-z])([A-Z])/g,'$1 $2')+'</a>'}).join('')}).join('')}
+function go(n){
+ document.querySelectorAll('nav a').forEach(function(a){a.classList.toggle('on',a.textContent===n.replace(/([a-z])([A-Z])/g,'$1 $2'))});
+ $('#nav').classList.remove('open');$('#main').innerHTML='<p>Loading...</p>';
+ var f=n==='Dashboard'?dash:n==='Attendance'?attend:n==='Capture Marks'?marks:function(){return grid(n)};
+ f().catch(function(e){$('#main').innerHTML='<div class="card err">'+esc(e.message)+'</div>'})}
+
+async function dash(){
+ var a=await Promise.all(['Learners','Staff','Attendance','LeaveRequests'].map(function(t){return load(t,true).catch(function(){return[]})}));
+ var abs=a[2].filter(function(r){return String(r.date).slice(0,10)===today()&&r.status==='Absent'}).length;
+ var pend=a[3].filter(function(r){return r.status==='Pending'}).length;
+ var act=a[0].filter(function(r){return r.status!=='Left'}).length;
+ $('#main').innerHTML='<h2>Dashboard</h2><div class="stats">'+[['Learners',act],['Staff',a[1].length],['Absent today',abs],['Leave pending',pend]].map(function(s){return'<div class="stat"><b>'+s[1]+'</b>'+s[0]+'</div>'}).join('')+'</div>'}
+
+async function grid(t){
+ var fs=F(t).filter(function(f){return f.k!=='password'});
+ await Promise.all([t].concat(F(t).filter(function(f){return f.ty==='ref'}).map(function(f){return f.a})).map(function(x){return load(x,true)}));
+ var rows=DB[t];
+ $('#main').innerHTML='<h2>'+t.replace(/([a-z])([A-Z])/g,'$1 $2')+'</h2><div class="bar"><input id="q" placeholder="Search..."><button class="p" onclick="form(\''+t+'\')">Add</button></div><div class="tw"><table><thead><tr>'+fs.map(function(f){return'<th>'+f.k+'</th>'}).join('')+'<th></th></tr></thead><tbody id="tb"></tbody></table></div>';
+ function draw(){var q=$('#q').value.toLowerCase();$('#tb').innerHTML=rows.filter(function(r){return!q||JSON.stringify(r).toLowerCase().indexOf(q)>-1}).map(function(r){
+  return'<tr>'+fs.map(function(f){var v=r[f.k];if(f.ty==='ref')v=lab(f.a,v);if(f.ty==='date')v=String(v||'').slice(0,10);return'<td>'+esc(v)+'</td>'}).join('')+'<td><button class="s" onclick="form(\''+t+'\',\''+r.id+'\')">Edit</button> <button class="s" onclick="del(\''+t+'\',\''+r.id+'\')">Delete</button></td></tr>'}).join('')}
+ $('#q').oninput=draw;draw()}
+
+function form(t,id){
+ var r=id?DB[t].find(function(x){return x.id===id}):{};
+ $('#mbox').innerHTML='<h3>'+(id?'Edit':'Add')+' '+t+'</h3>'+F(t).map(function(f){
+  var v=r[f.k]==null?'':r[f.k],c;
+  if(f.ty==='sel')c='<select id="f_'+f.k+'">'+opts(f.a.split('|').map(function(x){return[x,x]}),String(v),true)+'</select>';
+  else if(f.ty==='ref')c='<select id="f_'+f.k+'">'+opts(refOpts(f.a),v,true)+'</select>';
+  else c='<input id="f_'+f.k+'" type="'+(f.ty==='date'?'date':f.ty==='number'?'number':f.k==='password'?'password':'text')+'" value="'+esc(f.ty==='date'?String(v).slice(0,10):f.k==='password'?'':v)+'">';
+  return'<label>'+f.k+c+'</label>'}).join('')+'<div class="bar" style="margin-top:14px"><button class="p" onclick="saveForm(\''+t+'\',\''+(id||'')+'\')">Save</button><button class="s" onclick="closeM()">Cancel</button></div>';
+ $('#modal').style.display='flex'}
+function closeM(){$('#modal').style.display='none'}
+async function saveForm(t,id){
+ var rec={};if(id)rec.id=id;
+ F(t).forEach(function(f){var v=$('#f_'+f.k).value;if(f.k==='password'&&!v)return;if(v==='true')v=true;else if(v==='false')v=false;rec[f.k]=v});
+ try{await api('save',{table:t,record:rec});closeM();toast('Saved');grid(t)}catch(e){toast(e.message)}}
+async function del(t,id){if(!confirm('Delete this record? This is logged.'))return;
+ try{await api('remove',{table:t,id:id});toast('Deleted');grid(t)}catch(e){toast(e.message)}}
+
+async function attend(){
+ await Promise.all(['Classes','Learners','Attendance'].map(function(t){return load(t,true)}));
+ $('#main').innerHTML='<h2>Class Register</h2><div class="bar"><label>Class<select id="ac">'+opts(refOpts('Classes'),'',true)+'</select></label><label>Date<input id="ad" type="date" value="'+today()+'"></label><button class="p" onclick="regSave()">Save register</button><button class="s" onclick="allP()">All present</button></div><div class="tw"><table><thead><tr><th>#</th><th>Learner</th><th>Status</th><th>Reason</th></tr></thead><tbody id="rb"></tbody></table></div>';
+ $('#ac').onchange=$('#ad').onchange=regDraw}
+var REG=[];
+function regDraw(){
+ var c=$('#ac').value,d=$('#ad').value;
+ REG=DB.Learners.filter(function(l){return l.classId===c&&l.status!=='Left'}).sort(function(a,b){return String(a.surname).localeCompare(b.surname)}).map(function(l){
+  var e=DB.Attendance.find(function(a){return a.learnerId===l.id&&String(a.date).slice(0,10)===d});return{l:l,e:e}});
+ $('#rb').innerHTML=REG.map(function(x,i){var s=x.e?x.e.status:'Present';
+  return'<tr><td>'+(i+1)+'</td><td>'+esc(x.l.surname+', '+x.l.firstName)+'</td><td><select id="s'+i+'">'+['Present','Absent','Late'].map(function(o){return'<option'+(o===s?' selected':'')+'>'+o+'</option>'}).join('')+'</select></td><td><input id="r'+i+'" value="'+esc(x.e?x.e.reason:'')+'"></td></tr>'}).join('')}
+function allP(){REG.forEach(function(x,i){$('#s'+i).value='Present'})}
+async function regSave(){
+ var n=0,bad=0;
+ for(var i=0;i<REG.length;i++){var x=REG[i];var rec={date:$('#ad').value,learnerId:x.l.id,classId:x.l.classId,status:$('#s'+i).value,reason:$('#r'+i).value};if(x.e)rec.id=x.e.id;
+  try{await api('save',{table:'Attendance',record:rec});n++}catch(e){bad++}}
+ await load('Attendance',true);toast(n+' saved'+(bad?', '+bad+' failed':''))}
+
+async function marks(){
+ await Promise.all(['Classes','Learners','Tasks','Marks','Subjects'].map(function(t){return load(t,true)}));
+ $('#main').innerHTML='<h2>Capture Marks</h2><div class="bar"><label>Class<select id="mc">'+opts(refOpts('Classes'),'',true)+'</select></label><label>Task<select id="mt"></select></label><button class="p" onclick="mSave()">Save marks</button></div><div id="mi" style="color:var(--mu);margin-bottom:8px"></div><div class="tw"><table><thead><tr><th>#</th><th>Learner</th><th>Mark</th><th></th></tr></thead><tbody id="mb2"></tbody></table></div>';
+ $('#mc').onchange=function(){$('#mt').innerHTML=opts(DB.Tasks.filter(function(t){return t.classId===$('#mc').value}).map(function(t){return[t.id,lab('Subjects',t.subjectId)+' - '+t.title+' (T'+t.term+')']}),'',true);mDraw()};
+ $('#mt').onchange=mDraw}
+var MR=[],MT=null;
+function mDraw(){
+ var c=$('#mc').value;MT=DB.Tasks.find(function(t){return t.id===$('#mt').value});
+ $('#mi').textContent=MT?'Total mark: '+MT.totalMark+'   SBA weight: '+(MT.sbaWeight||0)+'%':'';
+ MR=MT?DB.Learners.filter(function(l){return l.classId===c&&l.status!=='Left'}).sort(function(a,b){return String(a.surname).localeCompare(b.surname)}).map(function(l){return{l:l,e:DB.Marks.find(function(m){return m.taskId===MT.id&&m.learnerId===l.id})}}):[];
+ $('#mb2').innerHTML=MR.map(function(x,i){return'<tr><td>'+(i+1)+'</td><td>'+esc(x.l.surname+', '+x.l.firstName)+'</td><td id="c'+i+'"><input id="m'+i+'" type="number" step="any" min="0" max="'+MT.totalMark+'" value="'+(x.e?x.e.mark:'')+'"></td><td class="err" id="e'+i+'"></td></tr>'}).join('')}
+async function mSave(){
+ var n=0,bad=0;
+ for(var i=0;i<MR.length;i++){var v=$('#m'+i).value,x=MR[i];$('#c'+i).classList.remove('bad');$('#e'+i).textContent='';
+  if(v===''||(x.e&&String(x.e.mark)===v))continue;
+  if(Number(v)>Number(MT.totalMark)){$('#c'+i).classList.add('bad');$('#e'+i).textContent='Mark is more than the total of '+MT.totalMark;bad++;continue}
+  var rec={taskId:MT.id,learnerId:x.l.id,mark:v};if(x.e)rec.id=x.e.id;
+  try{await api('save',{table:'Marks',record:rec});n++}catch(e){$('#c'+i).classList.add('bad');$('#e'+i).textContent=e.message;bad++}}
+ await load('Marks',true);toast(n+' saved'+(bad?', '+bad+' need fixing':''))}
+</script>
+</body>
+</html>
