@@ -278,3 +278,5 @@ async function yRollUndo(rid){
   toast('Rollover undone');yRoll()}catch(e){toast(e.message)}}
 xReg('Year Rollover',yRoll,function(){return xPrin()});
 if(typeof buildNav==='function'&&document.getElementById('app')&&document.getElementById('app').style.display==='block')buildNav();
+
+loadScript('features3.js').catch(function(){toast('Could not load features3.js')});

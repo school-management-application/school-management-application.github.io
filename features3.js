@@ -1,19 +1,37 @@
 /* SM App features, SA-SAMS parity pack 1.
    Theme switch, Results Reports (12.9.16), Fees and Debtors (11.5), Financial Statements (11.11). */
 
-/* ---------- light / dark switch (Auto follows the phone or laptop setting) ---------- */
+/* ---------- theme: Auto (follows the device), Light, Mild, Dark ---------- */
 (function(){
- var KEY='sm_theme',modes=['auto','light','dark'];
+ var KEY='sm_theme',OPT=[['auto','Auto'],['light','Light'],['mild','Mild'],['dark','Dark']];
  var get=function(){try{return localStorage.getItem(KEY)||'auto'}catch(e){return'auto'}};
  var st=document.createElement('style');
- st.textContent='html[data-theme="light"]{--bg:#f3f5f9;--card:#fff;--tx:#1b2433;--mu:#5d6b82;--ac:#1f5fbf;--hd:#16233b;--bd:#d5dbe6;color-scheme:light}html[data-theme="dark"]{--bg:#10151f;--card:#18202e;--tx:#e6ebf4;--mu:#93a1b8;--ac:#5b9bff;--hd:#0b1019;--bd:#2c3748;color-scheme:dark}.thm{background:none;border:1px solid #ffffff55;color:#fff;border-radius:6px;padding:5px 10px;cursor:pointer}#login .thm{color:var(--tx);border-color:var(--bd);margin-top:8px}';
+ st.textContent=[
+ 'html[data-theme="light"]{--bg:#f3f5f9;--card:#fff;--tx:#1b2433;--mu:#5d6b82;--ac:#1f5fbf;--hd:#16233b;--bd:#d5dbe6;color-scheme:light}',
+ 'html[data-theme="dark"]{--bg:#10151f;--card:#18202e;--tx:#e6ebf4;--mu:#93a1b8;--ac:#5b9bff;--hd:#0b1019;--bd:#2c3748;color-scheme:dark}',
+ /* mild: the report card look, blue with fading lines */
+ 'html[data-theme="mild"]{--bg:#e8eef8;--card:#fff;--tx:#17233a;--mu:#51617d;--ac:#1f5fbf;--hd:#16233b;--bd:#bccbe4;color-scheme:light}',
+ 'html[data-theme="mild"] body{background:repeating-linear-gradient(0deg,#e8eef8 0,#e8eef8 27px,#d3e0f4 28px)}',
+ 'html[data-theme="mild"] header{background:linear-gradient(90deg,#16233b 0%,#1f4f9a 100%);border-bottom:3px solid #5b9bff;border-image:linear-gradient(90deg,#5b9bff,#5b9bff00) 1}',
+ 'html[data-theme="mild"] nav{background:linear-gradient(180deg,#f7faff,#e9f0fb)}',
+ 'html[data-theme="mild"] nav h4{padding-bottom:3px;border-bottom:1px solid transparent;border-image:linear-gradient(90deg,#1f5fbf,#1f5fbf00) 1;color:#1f4f9a}',
+ 'html[data-theme="mild"] nav a.on,html[data-theme="mild"] nav a:hover{background:linear-gradient(90deg,#1f5fbf,#3b7ddb)}',
+ 'html[data-theme="mild"] h2,html[data-theme="mild"] h3{padding-bottom:5px;border-bottom:2px solid transparent;border-image:linear-gradient(90deg,#1f5fbf,#1f5fbf00) 1}',
+ 'html[data-theme="mild"] .card,html[data-theme="mild"] .sec,html[data-theme="mild"] .stat{border:1px solid #bccbe4;border-top:3px solid #1f5fbf;box-shadow:0 1px 3px #1f4f9a22}',
+ 'html[data-theme="mild"] th{background:linear-gradient(180deg,#2b6fd0,#1f5fbf);border-color:#174a96}',
+ 'html[data-theme="mild"] td{border-color:#c9d6ec}',
+ 'html[data-theme="mild"] tbody tr:nth-child(even) td{background:#eef3fb}',
+ 'html[data-theme="mild"] button.p{background:linear-gradient(180deg,#2b6fd0,#1f5fbf);border:1px solid #174a96}',
+ 'html[data-theme="mild"] button.s{background:linear-gradient(180deg,#fff,#e3ebf7);border:1px solid #a9bfdf;color:#17233a}',
+ 'html[data-theme="mild"] input,html[data-theme="mild"] select,html[data-theme="mild"] textarea{background:#fff;border-color:#a9bfdf}',
+ '.thm{background:#ffffff1f;color:#fff;border:1px solid #ffffff55;border-radius:6px;padding:4px;max-width:90px}.thm option{color:#000}',
+ '#login .thm{width:100%;max-width:none;margin-top:8px;color:var(--tx);background:var(--card);border:1px solid var(--bd);padding:8px}#login .thm option{color:var(--tx)}'].join('');
  document.head.appendChild(st);
- var label=function(m){return'Theme: '+m.charAt(0).toUpperCase()+m.slice(1)};
- var apply=function(m){document.documentElement.setAttribute('data-theme',m);document.querySelectorAll('.thm').forEach(function(b){b.textContent=label(m)})};
- window.xTheme=function(){var m=modes[(modes.indexOf(get())+1)%3];try{localStorage.setItem(KEY,m)}catch(e){}apply(m)};
- var mk=function(){var b=document.createElement('button');b.className='thm';b.onclick=window.xTheme;return b};
- var hd=document.querySelector('header');if(hd){var last=hd.lastElementChild;hd.insertBefore(mk(),last)}
- var lg=document.getElementById('login');if(lg)lg.appendChild(mk());
+ var apply=function(m){if(m==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',m);document.querySelectorAll('select.thm').forEach(function(s){s.value=m})};
+ window.xTheme=function(m){try{localStorage.setItem(KEY,m)}catch(e){}apply(m)};
+ var mk=function(pre){var s=document.createElement('select');s.className='thm';s.title='Theme';s.innerHTML=OPT.map(function(o){return'<option value="'+o[0]+'">'+(pre?'Theme: ':'')+o[1]+'</option>'}).join('');s.onchange=function(){window.xTheme(s.value)};return s};
+ var hd=document.querySelector('header');if(hd)hd.insertBefore(mk(false),hd.lastElementChild);
+ var lg=document.getElementById('login');if(lg)lg.appendChild(mk(true));
  apply(get())})();
 
 /* ---------- menu and tables ---------- */
@@ -221,3 +239,5 @@ function zFinDraw(){
  $('#fx2').innerHTML=h}
 xReg('Financial Statements',zFin,function(){return xCan('Payments',false)});
 if(typeof buildNav==='function'&&document.getElementById('app')&&document.getElementById('app').style.display==='block')buildNav();
+
+loadScript('features4.js').catch(function(){toast('Could not load features4.js')});
