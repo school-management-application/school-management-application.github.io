@@ -168,7 +168,7 @@ var SCHOOL='',CUR='Dashboard';
 function scoped(t){var r=DB[t]||[];if(!SCHOOL)return r;return r.filter(function(x){return x.schoolId===undefined||x.schoolId===''||x.schoolId===SCHOOL})}
 function refOpts(t){return scoped(t).map(function(r){return[r.id,lab(t,r.id)]})}
 function today(){return new Date().toISOString().slice(0,10)}
-var BUILD='Build 29 Nov - report cards v2';document.getElementById('ver').textContent=BUILD;document.getElementById('brand').textContent=BRAND;document.getElementById('hb').textContent=BRAND;document.title=BRAND;
+var BUILD='Build 30 Nov - v4 (features)';document.getElementById('ver').textContent=BUILD;document.getElementById('brand').textContent=BRAND;document.getElementById('hb').textContent=BRAND;document.title=BRAND;
 $('#lu').value=st('api')||'https://script.google.com/macros/s/AKfycbw7ljXYod3pwfr3md9iewmb17A0yiyHBrbTo9C92d9XbUNRS_Wi2lYWJ38ENk2oqI0uwg/exec';if(st('api'))$('#lu').style.display='none';
 
 async function doLogin(){
@@ -438,5 +438,6 @@ async function mSave(){
   try{await api('save',{table:'Marks',record:rec});n++}catch(e){$('#c'+i).classList.add('bad');$('#e'+i).textContent=e.message;bad++}}
  await load('Marks',true);toast(n+' saved'+(bad?', '+bad+' need fixing':''))}
 </script>
+<script src="features.js"></script>
 </body>
 </html>
