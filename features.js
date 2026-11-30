@@ -370,3 +370,6 @@ function xDDDDraw(){
   h+='<div class="card"><b>Alerts</b>'+(m.alerts.length?'<ul>'+m.alerts.slice(0,25).map(function(a){return'<li>'+esc(a)+'</li>'}).join('')+'</ul>':'<div class="note">Nothing to flag</div>')+'</div>'}
  $('#dx').innerHTML=h}
 xReg('DDD Dashboard',xDDD,function(){return xCan('Promotion',true)});
+
+/* build A: year rollover, learner profile, welfare reports */
+loadScript('features2.js').catch(function(){toast('Could not load features2.js')});
