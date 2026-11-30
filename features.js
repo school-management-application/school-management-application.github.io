@@ -249,7 +249,7 @@ var XH={};
 async function xHomework(){
  await xLoadAll(['Classes','Learners','Homework','HomeworkSubmissions','Subjects','Staff']);
  var cl=xSort(scoped('Classes'),'name');
- $('#main').innerHTML='<h2>Homework Tracker</h2><div class="bar"><label>Class<select id="hc">'+opts(cl.map(function(c){return[c.id,c.name]}),cl[0]?cl[0].id:'')+'</select></label><label>Homework or project<select id="hw"></select></label><button class="s" onclick="form(\'Homework\')">Add homework or project</button></div><div id="hi" class="note"></div><div class="bar"><button class="p" onclick="xHwSave()">Save</button><button class="s" onclick="xHwAll(\'Submitted\')">Mark all submitted</button></div><div class="tw"><table><thead><tr><th>#</th><th>Learner</th><th>Status</th><th>Mark</th><th>Comment</th></tr></thead><tbody id="hb"></tbody></table></div>';
+ $('#main').innerHTML='<h2>Homework Tracker</h2><div class="bar"><label>Class<select id="hc">'+opts(cl.map(function(c){return[c.id,c.name]}),cl[0]?cl[0].id:'')+'</select></label><label>Homework or project<select id="hw"></select></label><button class="s" onclick="form(\'Homework\')">Add homework or project</button></div><div id="hi" class="note"></div><div class="bar"><button class="p" onclick="xHwSave()">Save</button><button class="s" onclick="xHwAll(\'Submitted\')">Mark all submitted</button></div><div class="tw"><table><thead><tr><th>#</th><th>Learner</th><th>Status</th><th>Mark</th><th>Comment</th></tr></thead><tbody id="hbd"></tbody></table></div>';
  $('#hc').onchange=xHwList;$('#hw').onchange=xHwDraw;xHwList()}
 function xHwList(){
  var hs=DB.Homework.filter(function(h){return h.classId===$('#hc').value}).sort(function(a,b){return String(b.due)<String(a.due)?-1:1});
@@ -257,11 +257,11 @@ function xHwList(){
 function xHwDraw(){
  var h=DB.Homework.filter(function(x){return x.id===$('#hw').value})[0];XH.h=h;
  XH.L=xSort(DB.Learners.filter(function(l){return l.classId===$('#hc').value&&l.status!=='Left'}),'surname');
- if(!h){$('#hi').textContent='No homework or projects for this class yet.';$('#hb').innerHTML='';return}
+ if(!h){$('#hi').textContent='No homework or projects for this class yet.';$('#hbd').innerHTML='';return}
  XH.sub=XH.L.map(function(l){return DB.HomeworkSubmissions.filter(function(s){return s.homeworkId===h.id&&s.learnerId===l.id})[0]});
  var done=XH.sub.filter(function(s){return s&&['Submitted','Late','Marked'].indexOf(s.status)>-1}).length;
  $('#hi').textContent=lab('Subjects',h.subjectId)+', set '+String(h.assigned).slice(0,10)+', due '+String(h.due).slice(0,10)+'. Out of '+(h.maxMark||'-')+'. Handed in: '+done+' of '+XH.L.length+'.';
- $('#hb').innerHTML=XH.L.map(function(l,i){var s=XH.sub[i]||{};return'<tr><td>'+(i+1)+'</td><td>'+esc(xName(l))+'</td><td><select id="hs'+i+'">'+opts(['Not submitted','Submitted','Late','Marked','Excused'].map(function(o){return[o,o]}),s.status||'Not submitted')+'</select></td><td><input id="hm'+i+'" type="number" step="any" min="0" '+(h.maxMark?'max="'+esc(h.maxMark)+'"':'')+' value="'+esc(s.mark==null?'':s.mark)+'"></td><td><input id="hk'+i+'" value="'+esc(s.comment||'')+'"></td></tr>'}).join('')}
+ $('#hbd').innerHTML=XH.L.map(function(l,i){var s=XH.sub[i]||{};return'<tr><td>'+(i+1)+'</td><td>'+esc(xName(l))+'</td><td><select id="hs'+i+'">'+opts(['Not submitted','Submitted','Late','Marked','Excused'].map(function(o){return[o,o]}),s.status||'Not submitted')+'</select></td><td><input id="hm'+i+'" type="number" step="any" min="0" '+(h.maxMark?'max="'+esc(h.maxMark)+'"':'')+' value="'+esc(s.mark==null?'':s.mark)+'"></td><td><input id="hk'+i+'" value="'+esc(s.comment||'')+'"></td></tr>'}).join('')}
 function xHwAll(v){XH.L.forEach(function(l,i){$('#hs'+i).value=v})}
 async function xHwSave(){
  var h=XH.h;if(!h)return;var recs=[];
