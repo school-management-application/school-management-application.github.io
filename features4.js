@@ -107,3 +107,5 @@ async function mlsSync(){
 async function mlsTrig(on){try{await api('mlTrigger',{table:'MasterListSources',on:on});toast(on?'Daily sync switched on':'Daily sync switched off');mlsDraw()}catch(e){toast(e.message)}}
 xReg('Master List Sync',mlsPage,function(){return xPrin()});
 if(typeof buildNav==='function'&&document.getElementById('app')&&document.getElementById('app').style.display==='block')buildNav();
+
+loadScript('features5.js').catch(function(){toast('Could not load features5.js')});

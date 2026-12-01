@@ -185,6 +185,7 @@ xReg('Grade 12',xG12,function(){return xCan('Grade12Subjects',true)});
    TIMETABLE GENERATOR
    ===================================================================== */
 var XDAYS=['Mon','Tue','Wed','Thu','Fri'];
+var XBLOCK=null;
 function xLoadDefault(name){var n=String(name).toLowerCase();return/home language/.test(n)?5:/first additional/.test(n)?4:/^math/.test(n)?4:/natural sci/.test(n)?3:/social sci/.test(n)?3:2}
 function xRng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function xGen(classes,cs,load,per,seed){
@@ -196,7 +197,7 @@ function xGen(classes,cs,load,per,seed){
    for(var k=0;k<it.n;k++){
     var best=null,bs=1e9;
     for(var d=0;d<5;d++)for(var p=1;p<=per;p++){
-     var key=d+'|'+p;if(cb[key])continue;if(t&&tb[t+'|'+key])continue;
+     var key=d+'|'+p;if(cb[key])continue;if(t&&tb[t+'|'+key])continue;if(XBLOCK&&((t&&XBLOCK['T|'+t+'|'+key])||XBLOCK['C|'+c.id+'|'+key]))continue;
      var sd=sdc[it.x.subjectId+'|'+d]||0;if(sd>=cap)continue;
      var sc=rnd()*1.5+(cdc[d]||0)*.8+(t?(tdc[t+'|'+d]||0)*.4:0)+(core?p*.35:0)+sd*2;
      if(sc<bs){bs=sc;best={d:d,p:p}}}
@@ -207,7 +208,8 @@ function xGen(classes,cs,load,per,seed){
  return{rows:out,bad:bad}}
 var XTT={rows:[],cs:[],classes:[]};
 async function xTimetable(){
- await xLoadAll(['Classes','ClassSubjects','Subjects','Staff','Timetable','Schools']);
+ await xLoadAll(['Classes','ClassSubjects','Subjects','Staff','Timetable','Schools','TimetableExclusions']);
+ XBLOCK={};(DB.TimetableExclusions||[]).forEach(function(e){var d=XDAYS.indexOf(e.day);if(d<0)return;var ps=e.period===''||e.period==null?[1,2,3,4,5,6,7,8,9,10]:[Number(e.period)];ps.forEach(function(p){var k=d+'|'+p;if(e.staffId)XBLOCK['T|'+e.staffId+'|'+k]=1;if(e.classId)XBLOCK['C|'+e.classId+'|'+k]=1})});
  var sid=xSch();XTT.classes=xSort(DB.Classes.filter(function(c){return c.schoolId===sid}),'name');
  var ids={};XTT.classes.forEach(function(c){ids[c.id]=1});
  XTT.cs=DB.ClassSubjects.filter(function(x){return ids[x.classId]}).map(function(x){return{classId:x.classId,subjectId:x.subjectId,teacherId:x.teacherId,role:xRole(lab('Subjects',x.subjectId))}});
