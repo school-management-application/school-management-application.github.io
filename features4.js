@@ -2,7 +2,7 @@
    School Master List: reads a department Excel file and extracts the school profile fields.
    School Directory: search every school in the master list, view a profile, activate it for use. */
 
-xAddMenu('Admin',['School Directory','School Master List']);
+xAddMenu('Admin',['School Directory','School Master List','Master List Sync']);
 T.Schools='name,emisNo,district,province,phone,email,address,year,terms:number,sector,schoolType,phase,specialisation,circuit,quintile,noFee,urbanRural,learners:number,educators:number,principal,postalAddress,status,active:sel(Yes|No),municipality';
 
 /* ---------- what to extract from the department's columns ---------- */
@@ -21,7 +21,7 @@ function zmlClean(v,f,tidy){
  if(f==='province'&&ZML_PROV[v.toUpperCase()])return ZML_PROV[v.toUpperCase()];
  if(f==='name'&&tidy)return zmlTitle(v);
  if(f==='principal'&&tidy)return zmlTitle(v);
- if(f==='phone')return v.replace(/[^\d+]/g,'');
+ if(f==='phone'){var d=v.replace(/[^\d+]/g,'');if(/^\d{9}$/.test(d))d='0'+d;return d}
  if(f==='learners'||f==='educators'){var n=Number(v.replace(/[^\d.]/g,''));return isNaN(n)||v===''?'':n}
  if(f==='lat'||f==='lng'){var x=Number(v);return isNaN(x)||v===''?'':x}
  if(f==='emisNo')return v.replace(/\.0+$/,'');
@@ -81,4 +81,29 @@ async function zdActivate(i){
   await load('Schools',true);var sel=$('#sch');if(sel){sel.innerHTML=opts(DB.Schools.map(function(s){return[s.id,s.name]}),SCHOOL);sel.style.display=''}
   toast(r.name+' is now active. Pick it from the school box at the top.');zdSearch()}catch(e){toast(e.message)}}
 xReg('School Directory',zdPage,function(){return xCan('Learners',false)});
+
+/* ---------- automatic master list sync (daily at 2am) ---------- */
+var ZS={sections:[]};
+async function mlsPage(){
+ $('#main').innerHTML='<h2>Master List Sync</h2><div class="note">Keeps the school directory current by itself. Every night at 2am SM App downloads the department master lists from the EMIS downloads page, checks whether each file changed, and imports only the files that did. When the department publishes a new quarter it finds the new files too.</div><div class="card"><b>First-time setup, once</b><ol class="note"><li>In Apps Script, add the <b>Drive API</b> service (Services, then Add).</li><li>Run the function <b>mlAuthorize</b> once and allow the permissions.</li><li>Deploy a <b>New version</b> of the web app.</li></ol></div><div id="mls"></div>';
+ await mlsDraw()}
+async function mlsDraw(){
+ var s=await api('mlStatus',{table:'MasterListSources'});
+ $('#mls').innerHTML='<div class="stats"><div class="stat"'+(s.triggerOn?'':' style="border-left-color:var(--er)"')+'><b>'+(s.triggerOn?'On':'Off')+'</b>Daily sync at 2am</div><div class="stat"><b>'+s.sources.length+'</b>Files tracked</div></div><div class="note">Last automatic run: '+esc(s.lastRun||'never')+(s.lastError?' | <span class="err">Last error: '+esc(s.lastError)+'</span>':'')+'</div>'+
+ '<div class="bar noprint"><button class="p" onclick="mlsFind()">Find latest files</button><button class="s" onclick="mlsSync()">Sync now</button><button class="s" onclick="mlsTrig('+(s.triggerOn?'false':'true')+')">'+(s.triggerOn?'Turn off daily sync':'Turn on daily sync at 2am')+'</button></div><div id="mlf"></div><div id="mlg" class="note"></div>'+
+ '<div class="tw"><table><thead><tr><th>Province</th><th>Last checked</th><th>Last imported</th><th>Schools</th><th>Status</th></tr></thead><tbody>'+(s.sources.length?s.sources.map(function(r){return'<tr><td>'+esc(r.province)+'</td><td>'+esc(String(r.lastChecked).slice(0,16))+'</td><td>'+esc(String(r.lastImported).slice(0,16))+'</td><td>'+esc(r.rows)+'</td><td style="white-space:normal">'+esc(r.status)+'</td></tr>'}).join(''):'<tr><td colspan="5">No files yet. Tap Find latest files.</td></tr>')+'</tbody></table></div>'}
+async function mlsFind(){
+ $('#mlf').innerHTML='<p>Looking at the EMIS downloads page...</p>';
+ try{var d=await api('mlDiscover',{table:'MasterListSources'});ZS.sections=d;
+  if(!d.length){$('#mlf').innerHTML='<div class="card err">No download sections were found on the page. The department may have changed it.</div>';return}
+  $('#mlf').innerHTML='<div class="card"><b>Choose the set of files to track</b>'+d.map(function(x,i){return'<label style="display:block;margin:6px 0"><input type="radio" name="mls" value="'+i+'"'+(i===0?' checked':'')+'> '+esc(x.title)+' <span class="note">('+x.links.length+' files: '+esc(x.links.slice(0,4).map(function(l){return l.name}).join(', '))+(x.links.length>4?'...':'')+')</span></label>'}).join('')+'<label style="display:block;margin:6px 0"><input type="checkbox" id="mln"> Also track the National file (large, and it repeats the provinces)</label><div class="bar"><button class="p" onclick="mlsUse()">Use these files</button></div></div>'}catch(e){$('#mlf').innerHTML='<div class="card err">'+esc(e.message)+'</div>'}}
+async function mlsUse(){
+ var i=Number(document.querySelector('input[name="mls"]:checked').value),nat=$('#mln').checked,links=ZS.sections[i].links.filter(function(l){return nat||!/^national/i.test(l.name)});
+ try{var r=await api('mlSetSources',{table:'MasterListSources',links:links});toast(r.added+' added, '+r.updated+' updated');$('#mlf').innerHTML='';mlsDraw()}catch(e){toast(e.message)}}
+async function mlsSync(){
+ $('#mlg').textContent='Syncing... this can take a few minutes for the first run.';var lines=[];
+ try{for(var n=0;n<30;n++){var r=await api('mlSync',{table:'MasterListSources',budgetMs:150000});lines=lines.concat(r.log);$('#mlg').innerHTML=esc(lines.join(' | '))+(r.remaining?' | continuing...':'');if(!r.remaining||(!r.done&&!r.log.length))break}
+  toast('Sync finished');mlsDraw()}catch(e){$('#mlg').innerHTML='<span class="err">'+esc(e.message)+'</span>'}}
+async function mlsTrig(on){try{await api('mlTrigger',{table:'MasterListSources',on:on});toast(on?'Daily sync switched on':'Daily sync switched off');mlsDraw()}catch(e){toast(e.message)}}
+xReg('Master List Sync',mlsPage,function(){return xPrin()});
 if(typeof buildNav==='function'&&document.getElementById('app')&&document.getElementById('app').style.display==='block')buildNav();
