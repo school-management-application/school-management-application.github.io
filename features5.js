@@ -167,3 +167,5 @@ async function aSubMail(){
  try{var r=await api('mailSubs',{table:'Substitutions',date:$('#sd').value,schoolId:AS.sid});toast(r.sent+' emails sent'+(r.noEmail&&r.noEmail.length?'. No email address for: '+r.noEmail.join(', '):''))}catch(e){toast(e.message)}}
 xReg('Substitutions',aSubs,function(){return xCan('Substitutions',true)});
 if(typeof buildNav==='function'&&document.getElementById('app')&&document.getElementById('app').style.display==='block')buildNav();
+
+loadScript('features6.js').catch(function(){toast('Could not load features6.js')});
