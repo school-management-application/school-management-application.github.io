@@ -44,7 +44,7 @@ function zR(v){return'R'+(Math.round((Number(v)||0)*100)/100).toLocaleString('en
 function zD(v){return String(v||'').slice(0,10)}
 var ZMON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function zCSVOut(id,name){
- var out=[];document.querySelectorAll('#'+id+' table').forEach(function(t){t.querySelectorAll('tr').forEach(function(tr){out.push([].map.call(tr.children,function(c){var v=c.textContent.replace(/\s+/g,' ').trim();return/[",]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(','))});out.push('')});
+ var out=[];document.querySelectorAll('#'+id+' table').forEach(function(t){t.querySelectorAll('tr:not(.pad)').forEach(function(tr){out.push([].map.call(tr.children,function(c){var v=c.textContent.replace(/\s+/g,' ').trim();return/[",]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(','))});out.push('')});
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download=name+'.csv';a.click()}
 function zHead(title,sub){var s=DB.Schools.filter(function(x){return x.id===xSch()})[0]||{};return'<div class="card"><b>'+esc(s.district?'DEPARTMENT OF EDUCATION':'REPORT')+'</b><br>'+esc(s.name||'')+'<br>EMIS no: '+esc(s.emisNo||'-')+'<br><b>'+esc(title)+'</b><br>'+esc(sub||'')+' | '+today()+'</div>'}
 
